@@ -30,6 +30,10 @@ class Action(NamedTuple):
 	doctype: str = "Virtual Machine"
 	# Adds the card's detail from the database, and raises when Compass must not make the change.
 	detail: Callable[[dict, dict], str] | None = None
+	# Endpoint parameters Compass never passes: they change what the card cannot show.
+	blocked: tuple[str, ...] = ()
+	# The most times one resource gets this change in an hour, or 0 for only the user's limit.
+	per_resource_per_hour: int = 0
 
 
 def describe_name(target: dict, arguments: dict) -> str:
@@ -38,11 +42,67 @@ def describe_name(target: dict, arguments: dict) -> str:
 	return _("Name: {0}").format(str(name)[:MAX_ARGUMENT_CHARACTERS]) if name else ""
 
 
+def describe_automatic_snapshots(target: dict, arguments: dict) -> str:
+	# The endpoint reads `enabled` with cint, which turns the text "true" into off. Only a plain
+	# true or false (or 1 or 0) passes, so the card and the endpoint read it the same way.
+	enabled = arguments.get("enabled", True)
+	if isinstance(enabled, str) or enabled not in (True, False):
+		frappe.throw(_("Set enabled to true or false."))
+
+	return _("Daily snapshots: On.") if enabled else _("Daily snapshots: Off.")
+
+
+def get_resize_plan(target: dict, plan: str) -> dict:
+	"""The plan's row in the team's own resize menu for this server, with its price. A server on a
+	trial, or a plan the menu does not offer, is refused."""
+	from central.billing.catalog.server_plans import get_server_plans
+
+	subscription = frappe.db.get_value(
+		"Subscription", {"team": target["team"], "server_id": target["name"]}, "name"
+	)
+	if not subscription:
+		frappe.throw(_("Resize a server on a trial in the console."))
+
+	menu = get_server_plans(target["team"], exclude_subscription=subscription, for_resize=1)
+	row = next((row for rows in menu["plans"].values() for row in rows if row["plan"] == plan), None)
+	if row is None:
+		frappe.throw(
+			_("Plan {0} is not offered for this server.").format(str(plan)[:MAX_ARGUMENT_CHARACTERS])
+		)
+
+	return row
+
+
+def describe_resize(target: dict, arguments: dict) -> str:
+	"""The current size and the new plan's size and price."""
+	from central.billing.catalog.subscriptions import get_plan_shape
+
+	plan = arguments.get("plan")
+	if not plan:
+		frappe.throw(_("Name the plan to resize to."))
+
+	row = get_resize_plan(target, plan)
+	now = frappe.db.get_value("Virtual Machine", target["name"], ["vcpus", "memory_megabytes"], as_dict=True)
+	new = get_plan_shape(plan)
+	return _(
+		"From {0} vCPU and {1} GiB memory to plan {2}: {3} vCPU and {4} GiB memory, {5} {6} ({7})."
+	).format(
+		f"{frappe.utils.flt(now.vcpus):g}",
+		(now.memory_megabytes or 0) // 1024,
+		row["title"],
+		f"{frappe.utils.flt(new.get('vcpus')):g}",
+		(new.get("memory_megabytes") or 0) // 1024,
+		row["currency"],
+		frappe.utils.fmt_money(row["rate"]),
+		_(row["billing_cycle"] or "Monthly"),
+	)
+
+
 # The record each action's DocType is named by in the endpoint's arguments, and its noun.
 ACTION_TARGETS = {"Virtual Machine": ("resource_id", N_("server")), "VM Snapshot": ("name", N_("snapshot"))}
 
 
-# The only changes Compass may make: low-risk and reversible. A test pins this list, so adding one
+# The only changes Compass may make: each can be undone. A test pins this list, so adding one
 # is a reviewed change.
 ACTIONS = {
 	"servers.start_server": Action(N_("Start server"), N_("The server starts and bills while it runs.")),
@@ -57,6 +117,13 @@ ACTIONS = {
 		N_("The server gets the new name everywhere in the console."),
 		detail=describe_name,
 	),
+	"servers.resize_server": Action(
+		N_("Resize server"),
+		N_("A running server stops and starts again on the new plan, and the bill changes."),
+		detail=describe_resize,
+		blocked=("includes", "sub_category", "disk_gigabytes"),
+		per_resource_per_hour=1,
+	),
 	"snapshots.take_snapshot": Action(
 		N_("Take snapshot"),
 		N_("A paid snapshot of the server is taken. It bills per GB-month."),
@@ -64,6 +131,11 @@ ACTIONS = {
 	),
 	"snapshots.keep_snapshot": Action(
 		N_("Keep snapshot"), N_("The daily snapshot is kept past its usual deletion time."), "VM Snapshot"
+	),
+	"snapshots.set_automatic_snapshots": Action(
+		N_("Set automatic snapshots"),
+		N_("The server's free daily snapshot is turned on or off."),
+		detail=describe_automatic_snapshots,
 	),
 }
 
@@ -144,9 +216,18 @@ def get_refusal(team: str, user: str) -> str | None:
 	return None
 
 
+def is_under_resource_limit(operation: str, name: str) -> bool:
+	"""Count this change against the resource's hour, for an action that limits it."""
+	limit = ACTIONS[operation].per_resource_per_hour
+	return not limit or count_this_hour(f"{operation}:{name}") <= limit
+
+
 def get_action_detail(operation: str, target: dict, arguments: dict) -> str:
 	"""The card's detail for this change. Raises when Compass must not make it."""
 	action = ACTIONS[operation]
+	if blocked := sorted(set(arguments) & set(action.blocked)):
+		frappe.throw(_("Set {0} in the console.").format(", ".join(blocked)))
+
 	return action.detail(target, arguments) if action.detail else ""
 
 
@@ -186,12 +267,13 @@ def list_actions(team: str, *, ctx: ToolContext) -> list[dict] | dict:
 	actions = []
 	for operation, function in ACTION_FUNCTIONS.items():
 		properties, required = _arguments(function, _type_hints(function), {})
+		blocked = ACTIONS[operation].blocked
 		actions.append(
 			{
 				"operation": operation,
 				"description": (inspect.getdoc(function) or operation)[:500],
-				"arguments": properties,
-				"required": required,
+				"arguments": {name: value for name, value in properties.items() if name not in blocked},
+				"required": [name for name in required if name not in blocked],
 				"effect": _(ACTIONS[operation].effect),
 			}
 		)
@@ -221,6 +303,10 @@ def act(operation: str, arguments: dict | None = None, *, ctx: ToolContext) -> s
 	try:
 		# The card's checks run again: the record can change between the card and the approval.
 		get_action_detail(operation, target, arguments)
+		if not is_under_resource_limit(operation, target["name"]):
+			return _("Compass already made this change to this {0} this hour. Try again later.").format(
+				_(target["noun"])
+			)
 
 		cleaned = clean_arguments(function, arguments)
 		if "team" in inspect.signature(function).parameters:
