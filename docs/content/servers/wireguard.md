@@ -1,6 +1,7 @@
 ---
 title: WireGuard VPN
 description: Connect a laptop or phone to your servers over their private addresses with WireGuard VPN, and see which roles can do what.
+console: /settings/wireguard
 ---
 
 # WireGuard VPN

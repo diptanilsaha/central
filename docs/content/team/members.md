@@ -1,3 +1,7 @@
+---
+console: /team/members
+---
+
 # Members and invitations
 
 Invite people to your team, change what they can do, and remove them when they leave. Go to **Team** in the sidebar to see every member and every pending invitation.

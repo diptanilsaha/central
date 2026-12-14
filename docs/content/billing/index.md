@@ -1,3 +1,7 @@
+---
+console: /billing
+---
+
 # How billing works
 
 Frappe Cloud bills your team once a month, in arrears, for the servers and services it used in that calendar month. Go to **Billing > Overview** to see what you spend now, what you spent before, and how you pay.

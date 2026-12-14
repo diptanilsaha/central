@@ -1,6 +1,7 @@
 ---
 title: Resize, stop, and terminate
 description: Start, stop, restart, rename, resize, protect, and terminate a server.
+console: /servers/:server/settings
 ---
 
 # Resize, stop, and terminate

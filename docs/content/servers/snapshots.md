@@ -1,6 +1,7 @@
 ---
 title: Snapshots
 description: What a snapshot holds, its types, what it costs, and how to restore one.
+console: /servers/snapshots
 ---
 
 # Snapshots

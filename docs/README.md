@@ -30,6 +30,7 @@ Open `http://localhost:5173`. `yarn dev` and `yarn build` clone `frappe/one-clic
 | --- | --- | --- |
 | Console URL for the **Open console** link | `consoleUrl` in `.vitepress/config.mts`. The link is hidden while it is empty. | `https://cloud.example.com/dashboard` |
 | Base path | `DOCS_BASE` environment variable at build time | `/central/` |
+| Console page of a guide page | `console` in the page frontmatter: the console path after `/dashboard`. Compass, the console assistant, links to it in its answers. Use `:server` for a server ID. Leave it out when no console page matches. | `console: /servers/:server/snapshots` |
 
 ## Publication
 
@@ -139,6 +140,8 @@ Write in ASD-STE100 Simplified Technical English. Follow Stripe and Railway: sho
 | How-to | One sentence: what the task does and when to use it. | Who can do it, numbered steps, the result, recovery. |
 
 End every page with **See also** (3 to 5 links) or **What next** (a bold link and a short phrase).
+
+When a page describes a task in one console place, set `console` in the frontmatter to the console path after `/dashboard`, such as `console: /settings/wireguard`. Use `:server` for a server ID, such as `/servers/:server/activity`. The console assistant links to that place.
 
 ### Sentences
 

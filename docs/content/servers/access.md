@@ -1,6 +1,7 @@
 ---
 title: Connect with SSH
 description: Add team SSH keys, choose the keys for a server, and sign in as root.
+console: /settings/ssh-keys
 ---
 
 # Connect with SSH

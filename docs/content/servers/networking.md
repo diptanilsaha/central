@@ -1,6 +1,7 @@
 ---
 title: Networking and firewall
 description: Server addresses, public IPv4 and IPv6, IPv4 internet access, and firewall rules.
+console: /settings/firewall-rulesets
 ---
 
 # Networking and firewall

@@ -1,6 +1,7 @@
 ---
 title: Use the API
 description: Manage your team's servers, snapshots and keys from a script or another app with an API key.
+console: /settings/api-keys
 ---
 
 # Use the API

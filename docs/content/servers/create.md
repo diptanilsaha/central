@@ -1,6 +1,7 @@
 ---
 title: Create a server
 description: Choose an image, SSH keys, network options, a region, and a plan, then create the server.
+console: /servers/new
 ---
 
 # Create a server

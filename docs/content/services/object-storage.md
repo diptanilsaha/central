@@ -1,6 +1,7 @@
 ---
 title: Object Storage
 description: Create a bucket, connect an S3 client, manage files, set a quota, allow a website, and rotate the key.
+console: /object-storage
 ---
 
 # Object Storage

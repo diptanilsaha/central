@@ -1,6 +1,7 @@
 ---
 title: LLM
 description: Turn on AI inference for your team, create an API key, call a model, and control what each key spends.
+console: /llm
 ---
 
 # LLM

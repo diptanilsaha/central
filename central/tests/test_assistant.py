@@ -129,6 +129,19 @@ class TestAssistant(IntegrationTestCase):
 		self.assertEqual(json.loads(text), {"ok": True})
 		self.assertEqual(frappe.db.get_value("Team", self.team, "team_name"), before)
 
+	def test_the_docs_give_the_page_and_where_to_open_it(self):
+		ctx = ToolContext(session_id="test", agent=CONSOLE_AGENT, user=self.viewer)
+		page = tools.read_docs(topic="help me add wireguard to my server", ctx=ctx)
+		self.assertEqual(page["docs"], "https://frappe.github.io/central/servers/wireguard")
+		self.assertEqual(
+			page["links"],
+			"[Read the guide](https://frappe.github.io/central/servers/wireguard)"
+			" · [Open in console](/dashboard/settings/wireguard)",
+		)
+		self.assertIn("Add device", page["text"])
+		self.assertNotIn("console:", page["text"])
+		self.assertIn("error", tools.read_docs(topic="zzqx", ctx=ctx))
+
 	def test_a_customer_gets_the_console_agent_and_not_staff_agents(self):
 		model = frappe.get_doc(
 			{

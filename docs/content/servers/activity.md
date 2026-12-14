@@ -1,6 +1,7 @@
 ---
 title: Server activity
 description: See who changed a server, its sites, its access, and its snapshots, and when.
+console: /servers/:server/activity
 ---
 
 # Server activity

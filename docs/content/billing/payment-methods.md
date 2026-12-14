@@ -1,3 +1,7 @@
+---
+console: /billing/payments
+---
+
 # Payment methods
 
 Add a card so that Frappe Cloud can collect each invoice automatically. You can add more than one payment method and set the order in which they are charged. When you pay each invoice yourself, your payment methods are not charged automatically. See [How you pay](#how-you-pay).

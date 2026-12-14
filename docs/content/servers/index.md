@@ -1,6 +1,7 @@
 ---
 title: Servers
 description: What a server is, the images it can run, its plan, and its status.
+console: /servers
 ---
 
 # Servers

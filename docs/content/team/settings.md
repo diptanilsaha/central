@@ -1,3 +1,7 @@
+---
+console: /settings/team
+---
+
 # Team settings
 
 Change the team name and logo, switch between teams, create a team, or archive a team. Team settings are on the **Team** tab of the settings dialog.

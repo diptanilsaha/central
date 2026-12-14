@@ -1,6 +1,7 @@
 ---
 title: Monitor usage
 description: Read the CPU, memory, disk, and network charts on the Overview tab.
+console: /servers/:server
 ---
 
 # Monitor usage

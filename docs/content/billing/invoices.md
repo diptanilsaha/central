@@ -1,3 +1,7 @@
+---
+console: /billing/invoices
+---
+
 # Invoices
 
 An invoice lists what your team used in one billing cycle and what it owes. Go to **Billing > Invoices** to see, download, and pay your invoices.
