@@ -51,6 +51,8 @@ export function useCapabilities() {
 		canManageMembers: computed(() => has('team:manage_members')),
 		canEditTeam: computed(() => has('team:edit')),
 		canDeleteTeam: computed(() => has('team:delete')),
+		// The owner's switch that lets Compass make approved changes.
+		canSetCompassActions: computed(() => has('team:compass-actions')),
 		reload: () => capsCall.reload(),
 	}
 }
